@@ -1,0 +1,17 @@
+.git
+.github
+.next
+.relay
+.relay*
+.playwright-cli
+.env*
+node_modules
+**/node_modules
+**/dist
+**/*.tgz
+# Preserve the exact pre-registry SDK for existing lockfiles.
+!public/omtailor-relay-0.1.0.tgz
+**/*.test.ts
+*.tsbuildinfo
+output
+AGENTS.md

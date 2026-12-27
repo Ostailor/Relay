@@ -1,0 +1,24 @@
+node_modules/
+.next/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+.env*
+!.env.example
+.npmrc
+.netrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+.relay*/
+*.tgz
+# Preserve the exact pre-registry SDK for existing lockfiles.
+!public/omtailor-relay-0.1.0.tgz
+.DS_Store
+coverage/
+
+output/playwright/
+.playwright-cli/
+.vercel

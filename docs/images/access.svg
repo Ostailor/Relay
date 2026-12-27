@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="288" viewBox="0 0 920 288" role="img" aria-labelledby="title desc">
+  <title id="title">Two ways to read Relay project data</title>
+  <desc id="desc">The signed-in dashboard reads project telemetry after Relay verifies the session and workspace membership. The public status route requires publication by an owner and returns a project name, request success over 24 hours and incident history.</desc>
+  <style>
+    text { font: 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill: #c6c6d2 }
+    .title { font-size: 20px; font-weight: 600; fill: #faf9ff }
+    .mono { font: 14px ui-monospace, "SFMono-Regular", Consolas, monospace; fill: #bca7ff }
+    .card { fill: #18181f; stroke: #373740 }
+    .wire { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2 }
+  </style>
+  <rect width="920" height="288" rx="15" fill="#0d0d11"/>
+  <g class="wire">
+    <path d="M234 144H254Q266 144 266 132V90Q266 78 278 78H301m-8-7 8 7-8 7M555 78H614m-8-7 8 7-8 7" stroke="#a58bf7"/>
+    <path d="M234 144H254Q266 144 266 156V198Q266 210 278 210H301m-8-7 8 7-8 7M555 210H614m-8-7 8 7-8 7" stroke="#48d7ac"/>
+  </g>
+  <rect class="card" x="24" y="80" width="210" height="128" rx="11"/>
+  <g transform="translate(44 105)">
+    <text class="title" y="12">Project data</text>
+    <text y="43">Events, issues and</text>
+    <text y="66">incident updates</text>
+  </g>
+  <rect x="301" y="24" width="254" height="108" rx="11" fill="#201a32" stroke="#6d53ac"/>
+  <text class="mono" x="321" y="54">GET /api/dashboard</text>
+  <text x="321" y="86">Verify session and</text>
+  <text x="321" y="108">workspace membership</text>
+  <rect x="301" y="156" width="254" height="108" rx="11" fill="#10231f" stroke="#256352"/>
+  <text class="mono" x="321" y="186" style="fill:#61debb">GET /api/status</text>
+  <text x="321" y="218">Check that the owner</text>
+  <text x="321" y="240">published the status page</text>
+  <rect class="card" x="614" y="24" width="282" height="108" rx="11"/>
+  <text class="title" x="634" y="57">Team dashboard</text>
+  <text x="634" y="86">Metrics, stack traces, request</text>
+  <text x="634" y="108">waterfalls and incidents</text>
+  <rect class="card" x="614" y="156" width="282" height="108" rx="11"/>
+  <text class="title" x="634" y="189">Public status page</text>
+  <text x="634" y="218">Project name, 24h request</text>
+  <text x="634" y="240">success and incident history</text>
+</svg>

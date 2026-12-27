@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="282" viewBox="0 0 920 282" role="img" aria-labelledby="title desc">
+  <title id="title">How Relay stores a batch of telemetry</title>
+  <desc id="desc">The JavaScript SDK submits redacted, batched events to the ingestion API. The API checks limits with Upstash Redis and writes a single transaction to PostgreSQL, which deduplicates retries and evaluates incident rules.</desc>
+  <style>
+    text { font: 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill: #c6c6d2 }
+    .title { font-size: 21px; font-weight: 600; fill: #faf9ff }
+    .mono { font: 14px ui-monospace, "SFMono-Regular", Consolas, monospace; fill: #bca7ff }
+    .card { fill: #18181f; stroke: #373740 }
+    .wire { fill: none; stroke: #a58bf7; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2 }
+  </style>
+  <rect width="920" height="282" rx="15" fill="#0d0d11"/>
+  <g class="wire">
+    <path d="M260 95H322m-8-7 8 7-8 7M598 95H660m-8-7 8 7-8 7"/>
+    <path d="M460 157V193m-6-29 6-7 6 7m-12 22 6 7 6-7" stroke="#48d7ac"/>
+  </g>
+  <rect class="card" x="24" y="24" width="236" height="234" rx="11"/>
+  <g transform="translate(44 44)">
+    <path d="m8 2-7 8 7 8m14-16 7 8-7 8M18 0l-6 20" class="wire"/>
+    <text x="42" y="17" class="title">Your app</text>
+    <text y="51" class="mono">@otailor/relay</text>
+    <path d="M0 70H196" stroke="#373740"/>
+    <text y="97">Capture errors and spans</text>
+    <text y="125">Mask common secrets</text>
+    <text y="153">Batch up to 50 events</text>
+    <text y="190" class="mono">Browser or Node.js</text>
+  </g>
+  <rect x="322" y="24" width="276" height="133" rx="11" fill="#201a32" stroke="#6d53ac"/>
+  <g transform="translate(342 44)">
+    <text class="mono" y="15">POST /api/ingest</text>
+    <text class="title" y="49">Next.js route handler</text>
+    <text y="78">Validate payload with Zod</text>
+    <text y="101">Check project key and limits</text>
+  </g>
+  <rect x="322" y="193" width="276" height="65" rx="11" fill="#10231f" stroke="#256352"/>
+  <text x="342" y="219" style="fill:#61debb;font-weight:600">Upstash Redis</text>
+  <text x="342" y="242">IP and project counters</text>
+  <rect class="card" x="660" y="24" width="236" height="234" rx="11"/>
+  <g transform="translate(680 44)">
+    <g class="wire">
+      <ellipse cx="12" cy="4" rx="11" ry="4"/>
+      <path d="M1 4v14a11 4 0 0 0 22 0V4M1 11a11 4 0 0 0 22 0"/>
+    </g>
+    <text x="36" y="17" class="title">PostgreSQL</text>
+    <text y="51" class="mono">One transaction</text>
+    <path d="M0 70H196" stroke="#373740"/>
+    <text y="97">Skip duplicate IDs</text>
+    <text y="125">Reopen recurring issues</text>
+    <text y="153">Evaluate alert rules</text>
+    <text y="190" class="mono">Commit, then reply</text>
+  </g>
+</svg>

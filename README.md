@@ -1,106 +1,140 @@
-# Relay
+# <img src="app/icon.svg" width="32" height="32" alt=""> Relay
 
-Relay is a self-hosted application monitoring platform with a JavaScript and TypeScript SDK. It records exceptions and request timing, groups similar failures, and opens incidents when telemetry crosses a configured threshold.
+Monitor JavaScript and TypeScript apps in the browser and on Node.js. Relay groups exceptions, shows where requests spend their time, and opens incidents when error or latency thresholds are crossed.
 
-## Try the hosted service
+**[Explore the live demo](https://relay-observe.vercel.app/demo)** · **[Get the npm package](https://www.npmjs.com/package/@otailor/relay)** · [Open the dashboard](https://relay-observe.vercel.app) · [SDK reference](packages/sdk/README.md) · [Run locally](#run-locally)
 
-[Create an account](https://relay-observe.vercel.app) or [explore an isolated demo](https://relay-observe.vercel.app/demo). Each demo runs in one tab with sample traffic. Its changes disappear on reload.
+[![Relay overview showing 24 hours of sample request volume, response time percentiles and recent errors](docs/images/overview.png)](https://relay-observe.vercel.app/demo)
 
-1. Create a personal account and open **Documentation**.
-2. Install the SDK in your application with `npm install @otailor/relay`.
-3. Copy your project key and initialize the SDK at startup.
+## Try an investigation
 
-```ts
-import { Relay } from "@otailor/relay";
+The [demo](https://relay-observe.vercel.app/demo) runs in your browser with sample traffic. No account is required. You can resolve issues and update incidents without affecting anyone else. Reload to reset the data.
 
-Relay.init({ projectKey: "YOUR_HOSTED_PROJECT_KEY" });
-Relay.captureException(new Error("Hello from Relay"));
-await Relay.flush();
-```
+### Where did the request spend its time?
 
-New keys beginning with `relay_observe_` identify this hosted service. Existing keys and self-hosted deployments use the explicit endpoint printed in **Documentation**. Owners can rotate a compromised key in **Settings**. Update every instrumented app after rotation. The old key stops working immediately.
+Open [Traces](https://relay-observe.vercel.app/demo#traces), select **Network & 5xx**, and expand the `GET /api/orders` request that returned **504**. Click the `SELECT orders` span. The query ran for **1,004 ms** of the **1,240 ms** request, accounting for **81%** of its duration.
 
-The SDK removes common credentials from event strings before delivery. Apply additional redaction with `beforeSend` for application-specific data. The [SDK guide](packages/sdk/README.md) covers browser and Node usage.
+[![Waterfall for GET /api/orders with the PostgreSQL span expanded, showing its start, end and duration](docs/images/order-trace.png)](https://relay-observe.vercel.app/demo#traces)
 
-## Run locally
+### How often has this error happened?
 
-Use Node.js 22.22.2. If you use nvm, run `nvm use` in this directory first.
+In [Errors](https://relay-observe.vercel.app/demo#errors), open the first `TypeError`. Relay grouped **1,482 events** from the last 24 hours. The first stack frame points to `getUser` in `src/lib/auth.ts`. Select **Resolve issue**, then open **Resolved** to find it again.
 
-```sh
-npm ci
-npm run dev -- --hostname 127.0.0.1
-```
+<details>
+<summary>View the grouped error and stack trace</summary>
 
-Open [the dashboard](http://127.0.0.1:3000). The first request creates an embedded PostgreSQL database in `.relay/`. No external services are required for this local setup.
+![TypeError on /api/users/me in release v2.4.1 with event count, first and last occurrence, and stack trace](docs/images/error-group.png)
 
-The default **acme-web** project includes simulated traffic. Its project key is `project_123`. Choose **acme-web → New project** to start with an empty dataset. The Documentation tab provides a setup snippet with the new project key and the server’s ingestion URL.
+</details>
 
-**Local demo mode shares one guest account with every visitor.** Keep it on a trusted machine. For isolated accounts, use a fresh database and set `RELAY_DEMO=false` or configure PostgreSQL. See [database setup, access controls and operating limits](db/README.md).
+## Connect your app
 
-## Monitor another app
-
-Install the [published SDK](https://www.npmjs.com/package/@otailor/relay) in the application you want to monitor. For a local Relay server, set the ingestion endpoint as shown below.
+[Create a Relay account](https://relay-observe.vercel.app) and copy your project key from **Documentation**. Install the SDK in the application you want to monitor.
 
 ```sh
 npm install @otailor/relay
 ```
 
+Initialize Relay once at startup. This example sends a test exception and a request with one database span. All timings are in milliseconds.
+
 ```ts
 import { Relay } from "@otailor/relay";
 
 Relay.init({
-  projectKey: "project_123",
-  endpoint: "http://127.0.0.1:3000/api/ingest",
-  environment: "staging",
-  release: "v1.2.0",
+  projectKey: "YOUR_HOSTED_PROJECT_KEY",
+  environment: "development",
+  release: "v1.0.0",
 });
 
 Relay.captureException(new TypeError("Missing cart total"));
 Relay.captureRequest({
-  method: "POST",
-  path: "/checkout",
-  duration: 250,
-  status: 500,
-  spans: [{ service: "db", name: "Load cart", start: 5, duration: 120 }],
+  method: "GET",
+  path: "/orders",
+  status: 200,
+  duration: 86,
+  spans: [
+    { service: "db", name: "SELECT orders", start: 8, duration: 52 },
+  ],
 });
+
 await Relay.flush();
 ```
 
-The SDK queues events and attempts delivery every two seconds or at 50 events. Flush before a short-lived process exits. For same-origin browsers or a local Node app using the default server, only `projectKey` is required. See [SDK options and data handling](packages/sdk/README.md) for automatic browser capture, fetch instrumentation, delivery limits and privacy considerations.
+Look for the exception in **Errors** and the request in **Traces**. The dashboard refreshes every five seconds while visible. Call `flush()` before a script ends or a serverless handler returns.
 
-## Explore the dashboard
+Browser clients capture unhandled errors by default. Set `instrumentFetch: true` to record fetch timings. Project keys allow event submission only. Use [`beforeSend`](packages/sdk/README.md#control-what-leaves-your-app) to remove sensitive data specific to your application.
 
-- **Overview** refreshes every five seconds while visible. Click Live to pause. Use the date and environment controls, click legends to hide series, or expand a chart.
-- **Errors** groups events by normalized exception name, message and first stack frame. Open a group to inspect its stack, resolve it or reopen it. A new occurrence reopens a resolved group.
-- **Performance** and **Releases** compare environments and versions. Select a row to filter the time series. **Traces** displays each request’s spans on a shared timeline.
-- **Alerts** evaluates error count, error rate and P95 latency over the last five minutes when a batch arrives. A breach opens an in-app incident. Update or resolve it in **Incidents**.
-- **Status page** lets workspace owners publish request success and incident history at `/status/<project-id>`. Treat incident messages as public when sharing is enabled.
-- **Settings** exposes project keys and single-use team invitations. Sign out of the shared guest account to create a personal login. Personal users can change their password and revoke other sessions, or permanently delete an account and solo-owned projects. Deletion is blocked for owners of shared workspaces.
+## Architecture
 
-## Architecture and checks
+The hosted service runs Next.js on Vercel, with Neon PostgreSQL for durable storage and Upstash Redis for shared rate limits.
 
-Next.js serves the React dashboard, Recharts visualizations, and route handlers. Zod validates telemetry. PostgreSQL deduplicates event IDs and stores each batch in a transaction. The dashboard uses indexed time ranges, SQL percentiles and a bounded metrics cache keyed by project revision. Upstash Redis shares rate limits across processes when configured. Local runs use process memory for limits.
+### From SDK to database
+
+![The SDK sends a batch to the Next.js ingestion handler, which checks Redis counters and commits events and incident updates in PostgreSQL](docs/images/ingestion.svg)
+
+- **Batching.** The [SDK transport](packages/sdk/src/transport.ts) flushes after two seconds or when the queue reaches 50 events. Each request carries at most 256 KiB.
+- **Retries and grouping.** Retries keep the original event UUID. PostgreSQL ignores duplicate IDs within a project. The [ingestion service](lib/server/ingest.ts) groups distinct occurrences by normalized exception name, message and first stack frame. A new occurrence reopens a resolved issue.
+- **Alerts.** When a batch inserts new events, Relay checks the previous five minutes across the project. Error count, error rate or P95 latency above a configured threshold opens one active incident per rule. Teams update and resolve incidents in the dashboard.
+
+### Team access and public status
+
+![The dashboard verifies workspace membership. The public status API checks publication and returns the project name, request success and incident history.](docs/images/access.svg)
+
+The [dashboard API](lib/server/dashboard.ts) checks the session and workspace membership before reading telemetry. Owners can invite teammates, rotate project keys, and publish or unpublish a status page at `/status/<project-id>`. **Published incident messages are public.** Stack traces and request spans stay in the team dashboard.
+
+| Metric | How Relay calculates it |
+| --- | --- |
+| P50, P95, P99 | PostgreSQL computes each percentile directly from request durations in the selected window. |
+| Error rate | Reported exceptions per 100 requests. A single request can produce multiple exceptions. |
+| Uptime | Percentage of recorded requests that avoided a network failure or HTTP 5xx response. The public page uses the last 24 hours. |
+
+[Metrics queries](lib/server/metrics.ts) divide each time window into 120 buckets. A five-second, in-process cache uses the project revision and filters as part of its key, so a new batch invalidates the previous results.
+
+## Run locally
+
+Use Node.js 22. The [`.nvmrc`](.nvmrc) pins the version used in CI. Local development uses embedded PostgreSQL through PGlite and in-memory rate limits.
+
+```sh
+git clone https://github.com/Ostailor/Relay.git
+cd Relay
+npm ci
+npm run dev -- --hostname 127.0.0.1
+```
+
+Open [localhost:3000](http://127.0.0.1:3000). The first API request creates `.relay/`. To send the quickstart events to the local **acme-web** sample project, replace the `Relay.init` call with this one.
+
+```ts
+Relay.init({
+  projectKey: "project_123",
+  endpoint: "http://127.0.0.1:3000/api/ingest",
+  environment: "development",
+});
+```
+
+**Local demo mode shares one guest account.** Keep it on a trusted machine. Choose **acme-web → New project** for a dataset without sample traffic. To test separate accounts, use a fresh data directory and set `RELAY_DEMO=false`.
+
+### Self-hosting
+
+Set `DATABASE_URL`, `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` on the server. Vercel Marketplace installations can use `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Leave `RELAY_HOSTED_ORIGIN` unset on your own deployment and use the SDK endpoint from **Documentation**.
+
+See the [backend guide](db/README.md) for access controls, retention, rate limits and deployment settings. The [example environment file](.env.example) lists the configuration keys. Check `GET /api/health` after deployment to verify storage connectivity.
+
+### Development checks
 
 ```sh
 npm run typecheck
 npm test
 npm run build
-npm start
 ```
 
-Stop the development server before starting another process on the same embedded database. Configure `DATABASE_URL`, `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` for hosted operation. The [example environment file](.env.example) lists server-side variables.
+Run `npm start` to serve the production build. Stop the development server first if both processes would use the same embedded database.
 
-[GitHub Actions](.github/workflows/ci.yml) runs Vitest with embedded PostgreSQL, repeats the integration suite with PostgreSQL 17, builds the app, checks the SDK package and uploads the tarball as a CI artifact.
+[GitHub Actions](https://github.com/Ostailor/Relay/actions/workflows/ci.yml) runs Vitest, repeats the integration tests against PostgreSQL 17, builds the app, and checks the [SDK package](packages/sdk) with an npm publish dry run.
 
-## Vercel production
+<details>
+<summary>Publish a new SDK version</summary>
 
-The **relay** project uses Neon PostgreSQL and Upstash for Redis in US East. Vercel provides `DATABASE_URL`, `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Only the original hosted service sets `RELAY_HOSTED_ORIGIN` to `https://relay-observe.vercel.app`. Leave it unset for other deployments so telemetry stays on your infrastructure.
-
-[Check service readiness](https://relay-observe.vercel.app/api/health) for PostgreSQL and Redis availability. Hosted builds with missing storage credentials serve the isolated demo. Connect both integrations and redeploy to enable accounts and telemetry. The local data directory, environment files, CLI state and test artifacts are excluded from source uploads.
-
-## SDK release
-
-The SDK uses the [@otailor/relay](https://www.npmjs.com/package/@otailor/relay) package name. For a new release, increment the SDK version, update the lockfile, and run the tests and production build. Confirm your npm account has publish access. CI only performs a dry run.
+Increment the SDK version, update the lockfile, and run the checks above. Confirm the signed-in npm account has publish access to `@otailor/relay`.
 
 ```sh
 npm login
@@ -108,3 +142,5 @@ npm whoami
 npm publish --dry-run -w @otailor/relay --access public
 npm publish -w @otailor/relay --access public
 ```
+
+</details>
